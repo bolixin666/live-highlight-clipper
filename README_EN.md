@@ -13,17 +13,17 @@
   <p><a href="README.md">简体中文</a> · <b>English</b></p>
 </div>
 
-> **Real run**: one 888-second (14.8 min) stream replay → 3 clips picked automatically → 34 s each at 1080×1920. End-to-end runtime on CPU: about 82 s.
+> **Real run**: one 888-second (14.8 min) stream replay → 3 clips picked automatically → 34 s each at 1080×1920. End-to-end runtime on CPU: about 75 s.
 
 ## Highlights
 
-- **Not "slice wherever chat is loud"**: real chat spikes (0.24), loudness peaks (0.20), expression bursts (0.16), hero voiceprint (0.16), emotion words, short-message spam, gifts and name-drops — plus a resonance term (0.14) that rewards "hero pops first, chat reacts after". Every 10 s window is weighted; windows flooded by one copied sentence are multiplied by 0.55.
+- **Not "slice wherever chat is loud"**: real chat spikes (0.24), loudness peaks (0.20), expression bursts (0.16), hero voiceprint (0.16), emotion words, short-message spam, gifts and name-drops — plus a resonance term (0.14) that rewards "hero pops first, chat reacts after". Every 10 s window is weighted; windows flooded by one copied sentence are multiplied by 0.55 (never applied when the window has no chat).
 - **Hero-locked**: `--hero-box` restricts expression reading to the streamer's face region, `--voice-template` only credits speech that sounds like the streamer, and `--hero-name` counts chat that names them — teammates, co-hosts and passers-by get pushed down.
 - **Runs with whatever you have**: chat present → used; no chat → falls back to expression + voiceprint + loudness; mediapipe / resemblyzer not installed → those signals are skipped automatically; with only the core dependency (numpy) it still cuts by loudness. No data wrangling first.
 - **Explainable, not a black box**: every clip gets its score and reason in `report.md` (which signal maxed out, which held it back), plus machine-readable `report.json`.
 - **Clips ready to post**: 1080×1920 vertical, blurred background + centered original + title bar; starts 2 s before the peak so the punchline lands up front; 34 s each (adjustable), picks at least 45 s apart.
 - **Enroll once, reuse forever**: `hlclip enroll` builds a voiceprint `.npy` from 2–5 clips of the streamer; bring it to every future stream.
-- **Light, local, hackable**: pure Python, core needs only numpy + ffmpeg, no network calls, no uploads. Weights and parameters live in `highlight_clipper/scoring.py` — a few lines gets you your own room's style.
+- **Light, local, hackable**: pure Python, core needs only numpy + ffmpeg, nothing is uploaded. The only network call is the one-time ~3.7 MB `face_landmarker.task` download when the expression signal is first enabled (SHA-256 verified; point `HLC_MODEL_PATH` at a local file or set `HLC_MODEL_URL` to a mirror). Weights and parameters live in `highlight_clipper/scoring.py` — a few lines gets you your own room's style.
 
 ## Why not "slice by chat heat"?
 
@@ -32,7 +32,7 @@
 | The loudest chat rooms are giveaway / product-shelf rooms (everyone types "me" or "how much?") | Only counts real chat in a `nickname: message` shape; warns you early when a room is noise |
 | Chat is busy all night, but the highlight is the **streamer** popping off | Hero-locked signals: expressions are read only inside the streamer's face box, voiceprint only scores speech that sounds like them, name-drop chat gets its own bonus |
 | Viewers type 1–3 s after the moment, so chat peaks lag behind | Expression / voiceprint / loudness can each trigger a window on their own — no need to wait for chat |
-| One copied sentence flooding the screen passes as a climax | Unique-message penalty: a window with <30% unique messages is multiplied by 0.55 |
+| One copied sentence flooding the screen passes as a climax | Unique-message penalty: a window with <30% unique messages is multiplied by 0.55 (skipped when the window has no chat) |
 | Clips often start mid-climax with no hook | Clip starts 2 s before the peak, so the punchline lands within the first 2 s |
 | No chat export? Most tools give up | Works without chat: falls back to expression + voiceprint + loudness automatically, no flags to change |
 
@@ -41,7 +41,7 @@
 ### Step 0 — install
 
 - Python ≥ 3.10
-- A **full build of ffmpeg / ffprobe** (libx264, freetype drawtext and s16le output; stripped-down builds on PATH are detected and reported)
+- A **full build of ffmpeg / ffprobe** (libx264 and s16le output required; stripped-down builds on PATH are detected and reported. A build without the drawtext filter still cuts clips, just without the title bar)
 - ffmpeg not on PATH? Point to it with environment variables:
 
 ```bash
@@ -65,6 +65,16 @@ To enable the expression + voiceprint signals, add the optional extras:
 pip install "highlight-clipper[all]"    # mediapipe / torch / resemblyzer
 # On Windows, install this wheel first: pip install webrtcvad-wheels
 ```
+
+Then run the self-check to see what is missing at a glance:
+
+```bash
+hlclip doctor
+```
+
+It checks the Python version, ffmpeg (s16le / drawtext), ffprobe, numpy, the optional signal dependencies (mediapipe / torch / resemblyzer / playwright), a CJK font and the expression model cache; it exits non-zero when a core check fails.
+
+> Expression model: the first run with the expression signal downloads a ~3.7 MB `face_landmarker.task` and verifies its SHA-256. If the download is blocked, fetch it manually and point `HLC_MODEL_PATH=/path/to/face_landmarker.task` at it, or set `HLC_MODEL_URL` to a mirror. Apart from that, nothing touches the network and nothing is uploaded.
 
 ### Step 1 — one command to clips
 
@@ -157,9 +167,9 @@ highlights/
 Every pick in `report.md` comes with its reason (real output excerpt from the test replay; full file in [`examples/report_sample.md`](examples/report_sample.md)):
 
 ```text
-- clip03: starts at 529s (peak 531s), score 6.5, chat 0/10s · expression burst +3.0 (smile 1.5, jaw 1.4) · loudness peak +3.0 · chat lagging (leading signal)
-- clip01: starts at 151s (peak 153s), score 6.2, chat 0/10s · expression burst +3.0 (smile 1.5, squint 1.5) · loudness peak +3.0 · chat lagging (leading signal)
-- clip02: starts at 480s (peak 482s), score 5.9, chat 0/10s · expression burst +3.0 (jaw 1.5, brow 1.5) · loudness peak +2.5 · chat lagging (leading signal)
+- clip03: starts at 529s (peak 531s), score 11.7, chat 0/10s · expression burst +3.0 (smile 1.5, jaw 1.4) · loudness peak +3.0 · chat lagging (leading signal)
+- clip01: starts at 151s (peak 153s), score 11.3, chat 0/10s · expression burst +3.0 (smile 1.5, squint 1.5) · loudness peak +3.0 · chat lagging (leading signal)
+- clip02: starts at 480s (peak 482s), score 10.7, chat 0/10s · expression burst +3.0 (jaw 1.5, brow 1.5) · loudness peak +2.5 · chat lagging (leading signal)
 ```
 
 ## Real test record
@@ -167,8 +177,8 @@ Every pick in `report.md` comes with its reason (real output excerpt from the te
 Default pipeline on an 888-second (14.8 min), 1920×1080, single-person close-up stream replay (no live chat available, so voiceprint + expression + loudness only):
 
 - Expression signal: face hit rate 98%; hero voiceprint p50 0.69 / p90 0.77 / max 0.82
-- 3 clips picked; the top one is the **531 s window (score 6.5)** — expression burst (smile + jaw) and loudness peak both maxed out
-- Every clip is 34 s at 1080×1920; full run takes ~82 s on CPU
+- 3 clips picked; the top one is the **531 s window (score 11.7)** — expression burst (smile + jaw) and loudness peak both maxed out
+- Every clip is 34 s at 1080×1920; full run takes ~75 s on CPU
 
 > Absolute scores depend heavily on whether chat is available (they are naturally lower without chat). Read the **relative ranking** and each pick's reason.
 
@@ -206,7 +216,7 @@ Default pipeline on an 888-second (14.8 min), 1920×1080, single-person close-up
 | Resonance | 0.14 | Hero-leading signal (expression 0.40 / voiceprint 0.35 / loudness 0.25) × chat response |
 
 - With neither expression nor voiceprint, legacy weights apply: `0.35 chat + 0.30 loudness + 0.20 emotion + 0.12 spam + 0.08 gifts + 0.12 name-drop`.
-- **Unique-message penalty**: windows with <30% unique messages are multiplied by 0.55 (spam is not a climax).
+- **Unique-message penalty**: windows that have chat and <30% unique messages are multiplied by 0.55 (spam is not a climax); windows with no chat are never penalized.
 - **Admission**: chat passes, or expression burst (z≥1.2), or voiceprint hit (z≥1.2), or loudness burst (z≥1.2).
 - **Peak picking**: sort by score, keep ≥60% of the top score, at least `min-gap` seconds apart.
 - **Hook first**: clip start = peak − 2 s.
@@ -215,6 +225,8 @@ Default pipeline on an 888-second (14.8 min), 1920×1080, single-person close-up
 
 - **Why did I get zero clips?** No window passed admission, or every score fell below top × `--keep`. Try footage with clearer ups and downs, add `--hero-box` / a voiceprint template, or lower `--keep` to 0.5.
 - **Why do scores look low?** Without chat they are naturally lower (chat is nearly 40% of the weight). Read the relative ranking and each pick's reason instead of the absolute number.
+- **The expression model download fails on first run?** Fetch `face_landmarker.task` (3.7 MB) manually and point `HLC_MODEL_PATH` at it, or set `HLC_MODEL_URL` to a mirror; downloads are SHA-256 verified. Run `hlclip doctor` first to see whether ffmpeg or a dependency is the real problem.
+- **Does `--dry-run` create the output folder?** No — it only prints candidate scores and the clips it would cut; no folder, no files.
 - **`hlclip enroll` fails on a voiceprint dependency?** On Windows run `pip install webrtcvad-wheels` first, then `pip install "highlight-clipper[all]"`.
 - **mediapipe / torch won't install?** You don't need them: the core install (`pip install -e .`) skips expression and voiceprint automatically and still scores by loudness + chat.
 - **Why is the picture a horizontal band in the middle?** That's the vertical template: original centered, blurred fill above and below. For full-screen vertical output, use portrait footage.
@@ -248,7 +260,7 @@ hlclip my_record/full.mp4 --danmaku my_record/danmaku.json --top 3
 
 ## Contributing
 
-Issues and PRs are welcome: new signals, chat adapters for more platforms, vertical templates, docs fixes. Run `pytest -q` before opening a PR.
+Issues and PRs are welcome: new signals, chat adapters for more platforms, vertical templates, docs fixes. Run `pytest -q` before opening a PR: unit tests cover scoring and chat cleaning, and `tests/test_e2e.py` synthesizes a small video with ffmpeg and runs the full CLI (doctor / dry-run / cutting / report; skipped automatically if ffmpeg lacks libx264).
 
 If this project saves you from scrubbing timelines by hand, a **Star** is the biggest support.
 

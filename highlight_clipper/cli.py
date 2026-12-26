@@ -104,8 +104,9 @@ def _run(args) -> int:
     for r in peaks:
         log(f"  {r['start']:>4.0f}s 分{r['score']:>6} ｜ {r['reason']}")
 
-    # 6) 出片
-    os.makedirs(args.out, exist_ok=True)
+    # 6) 出片（--dry-run 只打分，不建目录、不写文件）
+    if not args.dry_run:
+        os.makedirs(args.out, exist_ok=True)
     done = 0
     report = [f"# 直播高光切片报告", "",
               f"- 输入：`{os.path.basename(args.video)}`",
@@ -164,6 +165,70 @@ def _enroll(args) -> int:
     return 0
 
 
+def _doctor(_args) -> int:
+    """自检：核心依赖能不能跑、可选信号能不能开、缺什么。"""
+    import importlib.util
+
+    from .expression import model_path
+
+    rows: list[tuple[str, str, str]] = []
+
+    def add(status: str, name: str, detail: str) -> None:
+        rows.append((status, name, detail))
+
+    py_ok = sys.version_info >= (3, 10)
+    add("✓" if py_ok else "✗", "Python", f"{sys.version.split()[0]}（需要 ≥3.10）")
+
+    try:
+        from .media import ffmpeg, ffmpeg_caps
+        caps = ffmpeg_caps(ffmpeg())
+        add("✓" if caps.get("s16le") else "✗", "ffmpeg(s16le)", ffmpeg())
+        add("✓" if caps.get("drawtext") else "⚠", "ffmpeg(drawtext)",
+            "可用，能叠标题条" if caps.get("drawtext") else "缺失：成片不叠标题条，其余不受影响")
+    except Exception as e:  # noqa: BLE001
+        add("✗", "ffmpeg(s16le)", str(e))
+    try:
+        from .media import ffprobe
+        add("✓", "ffprobe", ffprobe())
+    except Exception as e:  # noqa: BLE001
+        add("✗", "ffprobe", str(e))
+
+    for mod, name, required, note in (
+        ("numpy", "numpy（核心）", True, "核心依赖，必装"),
+        ("mediapipe", "mediapipe（表情信号）", False, "可选，没装自动跳过表情"),
+        ("torch", "torch（声纹依赖）", False, "可选，没装自动跳过声纹"),
+        ("resemblyzer", "resemblyzer（声纹信号）", False, "可选，没装自动跳过声纹"),
+        ("playwright", "playwright（直播录制脚本）", False, "可选，只影响录播脚本"),
+    ):
+        ok = importlib.util.find_spec(mod) is not None
+        add("✓" if ok else ("✗" if required else "⚠"), name,
+            "已安装" if ok else f"未安装：{note}")
+
+    try:
+        from .cutter import find_font
+        font = find_font()
+    except Exception:  # noqa: BLE001
+        font = ""
+    add("✓" if font else "⚠", "中文字体", font or "没找到中文字体，成片不叠标题条（可用 HLC_FONT 指定字体文件）")
+
+    mp = model_path()
+    ok_model = os.path.exists(mp) and os.path.getsize(mp) > 100_000
+    add("✓" if ok_model else "⚠", "表情模型",
+        f"{mp}（已缓存）" if ok_model else
+        f"{mp}（未缓存：首次开表情会下载；下不动可手动放置后用 HLC_MODEL_PATH 指定）")
+
+    log(f"hlclip {__version__} 自检：")
+    for status, name, detail in rows:
+        log(f"  {status} {name}：{detail}")
+    fails = [r for r in rows if r[0] == "✗"]
+    warns = [r for r in rows if r[0] == "⚠"]
+    if fails:
+        log(f"\n✗ 自检未通过：{len(fails)} 项核心依赖缺失，按上面的提示补齐")
+        return 1
+    log(f"\n✓ 自检通过：核心依赖齐全，可以切片（可选信号缺 {len(warns)} 项，会自动降级）")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="hlclip",
@@ -198,13 +263,17 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("-o", "--out", default="voiceprint.npy", help="输出模板路径（默认 voiceprint.npy）")
     e.add_argument("--name", default="", help="主播名字（只写进 json 备注）")
     e.set_defaults(func=_enroll)
+
+    # hlclip doctor：一条命令看缺什么
+    d = sub.add_parser("doctor", help="自检：ffmpeg / 依赖 / 字体 / 表情模型，一键看缺什么")
+    d.set_defaults(func=_doctor)
     return ap
 
 
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     # 支持 `hlclip video.mp4 ...` 这种不带子命令的「一键」写法（选项写在前面也行）
-    if not argv or argv[0] not in ("run", "enroll", "-h", "--help", "--version"):
+    if not argv or argv[0] not in ("run", "enroll", "doctor", "-h", "--help", "--version"):
         argv = ["run"] + argv
     ap = build_parser()
     args = ap.parse_args(argv)

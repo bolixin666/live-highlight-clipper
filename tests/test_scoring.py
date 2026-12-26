@@ -66,3 +66,41 @@ def test_pick_peaks_floor_and_min_gap():
 
 def test_pick_peaks_returns_empty_when_no_rows():
     assert pick_peaks([], top=3) == []
+
+
+def test_no_danmaku_windows_are_not_penalized():
+    """没有弹幕时不能触发独句率惩罚：音量峰 z=3.0 -> 0.30*3*10 = 9.0 分。"""
+    seconds = 60
+    env = [0.01] * 120
+    for i in range(48, 60):
+        env[i] = 5.0
+    rows = score_windows([], [], env, seconds)
+    assert rows
+    top = rows[0]
+    assert top["score"] == 9.0
+    assert "话术重复" not in top["reason"]
+
+
+def test_step_greater_than_one_aligns_expression_window():
+    """--step 3 时表情信号要按窗口起点 s 取 expr[s]，不能按枚举下标错位。"""
+    seconds = 120
+    env = [0.01] * 240
+    expr = [0.0] * seconds
+    expr[60] = 1.6
+    expr[63] = 1.7
+    lbl = [""] * seconds
+    lbl[63] = "笑1.5"
+    rows = score_windows([], [], env, seconds, expr=expr, expr_lbl=lbl, step=3)
+    assert rows
+    top = rows[0]
+    assert top["start"] == 63
+    assert "表情爆发" in top["reason"]
+    assert "笑1.5" in top["reason"]
+    assert "话术重复" not in top["reason"]
+
+
+def test_expr_shorter_than_video_does_not_crash():
+    seconds = 120
+    env = [0.01] * 240
+    rows = score_windows([], [], env, seconds, expr=[0.0] * 30, expr_lbl=[""] * 30)
+    assert isinstance(rows, list)

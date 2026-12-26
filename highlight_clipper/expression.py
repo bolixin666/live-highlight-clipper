@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 import urllib.request
@@ -21,6 +22,8 @@ from .media import ffmpeg, ffprobe
 
 MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/face_landmarker/"
              "face_landmarker/float16/1/face_landmarker.task")
+# 官方 float16/1 模型（3,758,596 字节）的 SHA-256，下载后校验防篡改/防半截文件
+MODEL_SHA256 = "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
 
 EXPR_FPS = 5     # 表情抽样帧率
 EXPR_W = 480     # 整帧模式下的抽样宽度
@@ -32,16 +35,51 @@ def model_dir() -> str:
     return d
 
 
+def model_path() -> str:
+    """模型文件位置：优先 HLC_MODEL_PATH，其次 HLC_MODEL_DIR / ~/.cache/highlight_clipper。"""
+    p = os.environ.get("HLC_MODEL_PATH", "").strip('" ')
+    if p:
+        return p
+    return os.path.join(model_dir(), "face_landmarker.task")
+
+
+def _sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def ensure_model(log=print) -> str | None:
-    path = os.path.join(model_dir(), "face_landmarker.task")
+    path = model_path()
     if os.path.exists(path) and os.path.getsize(path) > 100_000:
         return path
+    if os.environ.get("HLC_MODEL_PATH", "").strip('" '):
+        log(f"⚠ HLC_MODEL_PATH 指向的模型不存在或过小：{path}")
+        return None
+    # 国内直连 Google 存储经常失败，可用 HLC_MODEL_URL 换成自建镜像/Release 附件地址
+    url = os.environ.get("HLC_MODEL_URL", "").strip('" ') or MODEL_URL
+    tmp = path + ".part"
     try:
         log("首次运行：下载人脸表情模型 face_landmarker.task（约 3.7MB）…")
-        urllib.request.urlretrieve(MODEL_URL, path)
+        urllib.request.urlretrieve(url, tmp)
+        digest = _sha256(tmp)
+        if digest != MODEL_SHA256:
+            os.remove(tmp)
+            log(f"⚠ 模型校验失败（SHA-256 {digest[:12]}… ≠ 预期 {MODEL_SHA256[:12]}…），已删除；"
+                "请用 HLC_MODEL_PATH 指定手动下载的官方模型")
+            return None
+        os.replace(tmp, path)
         return path
     except Exception as e:  # noqa: BLE001
-        log(f"⚠ 表情模型下载失败（{e}），本次不使用表情信号")
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+        log(f"⚠ 表情模型下载失败（{e}），本次不使用表情信号；"
+            "可手动下载 face_landmarker.task 后用 HLC_MODEL_PATH 指定，或用 HLC_MODEL_URL 换镜像")
         return None
 
 

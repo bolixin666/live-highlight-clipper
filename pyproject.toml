@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "highlight-clipper"
+version = "0.1.0"
+description = "直播高光切片：多信号找「有节目效果」的片段，一键切成竖屏短视频"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "bolixin666" }]
+license = { text = "MIT" }
+keywords = ["douyin", "live", "highlight", "clipper", "shorts", "mediapipe", "voiceprint"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+# 表情信号（MediaPipe FaceLandmarker）
+face = ["mediapipe>=0.10.14"]
+# 主角声纹信号（resemblyzer；Windows 请先 pip install webrtcvad-wheels）
+voice = ["torch>=2.0", "resemblyzer>=0.1.4"]
+all = ["mediapipe>=0.10.14", "torch>=2.0", "resemblyzer>=0.1.4"]
+
+[project.scripts]
+hlclip = "highlight_clipper.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["highlight_clipper*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# 运行产物（素材 / 成片 / 声纹模板都别进仓库）
+highlights/
+record/
+models/
+*.npy
+*.mp4
+*.wav
+*.mp3
+*.flv
+
+.DS_Store
+Thumbs.db

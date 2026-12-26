@@ -1,0 +1,14 @@
+# 核心（没有这些也能跑基础版）
+numpy>=1.24
+
+# —— 可选：表情信号 ——
+mediapipe>=0.10.14
+
+# —— 可选：主角声纹信号 ——
+# Windows 上 resemblyzer 依赖的 webrtcvad 原生包大概率编译失败，先装轮子：
+#   pip install webrtcvad-wheels
+torch>=2.0
+resemblyzer>=0.1.4
+
+# —— 可选：直播录制脚本 scripts/record_live_douyin.py ——
+# playwright>=1.40   （装完还要 playwright install chromium）

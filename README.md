@@ -13,7 +13,17 @@
   <p><b>简体中文</b> · <a href="README_EN.md">English</a></p>
 </div>
 
-> **实测**：一条 888 秒的直播回放 → 自动选出 3 段 → 每条 34 秒、1080×1920 的竖屏成片；本机整跑一遍约 82 秒（CPU）。
+> **实测**：一条 888 秒（14.8 分钟）的直播回放 → 自动选出 3 段 → 每条 34 秒、1080×1920 的竖屏成片；本机整跑一遍约 82 秒（CPU）。
+
+## 优点
+
+- **不是「弹幕多就切」**：真弹幕突增（0.24）、音量峰（0.20）、表情爆发（0.16）、主角声纹（0.16）、情绪词、短句刷屏、送礼、点名，再加一项「主角先炸 → 弹幕响应」的共振分（0.14），按 10 秒窗口加权；同句刷屏的窗口直接打 0.55 折。
+- **锁定主角本人**：`--hero-box` 把表情识别限制在主角人脸区域，`--voice-template` 只给像主角的声音加分，`--hero-name` 统计点名弹幕——队友、连麦、路人抢镜都会被压下去。
+- **缺什么都能跑**：有弹幕用弹幕；没弹幕自动改用表情 + 声纹 + 音量；没装 mediapipe / resemblyzer 就自动跳过对应信号；只装核心依赖（numpy）时按音量也能切片。不用先把数据凑齐。
+- **结果可解释，不是黑盒**：每段成片都在 `report.md` 里写明分数和入选理由（哪个信号拉满、哪项拖后腿），同时输出 `report.json` 方便二次处理。
+- **成片拿到就能发**：1080×1920 竖屏，模糊背景 + 原画居中 + 标题条；从峰值前 2 秒起切，爆点落在开头；每条 34 秒（可调），相邻至少隔 45 秒。
+- **一次注册，长期复用**：`hlclip enroll` 用 2~5 段主播切片注册一份声纹 `.npy`，以后每场直播都带上。
+- **轻、本地、可改**：纯 Python，核心只依赖 numpy + ffmpeg，不联网、不上传素材；打分权重和参数集中在 `highlight_clipper/scoring.py`，想按自己的直播间调风格改几行就行。
 
 ## 它跟「按弹幕热度切片」有什么不一样
 
@@ -26,38 +36,84 @@
 | 切出来往往是高潮中段，开头没钩子 | 从峰值前 2 秒开始切，爆点落在成片开头 2 秒内 |
 | 没有弹幕数据就报废 | 没弹幕也能跑：纯靠表情 + 声纹 + 音量，自动降级不用改参数 |
 
-## 快速开始
+## 怎么用：从零到出片
 
-要求 Python ≥ 3.10，以及**完整版 ffmpeg / ffprobe**（要带 libx264、freetype drawtext、s16le 输出）。
+### 第 0 步：装环境
+
+- Python ≥ 3.10
+- **完整版 ffmpeg / ffprobe**（要带 libx264、freetype drawtext、s16le 输出；PATH 里的精简版会被自动识别并报错提示）
+- ffmpeg 不在 PATH 时用环境变量指定：
+
+```bash
+# Linux / macOS
+export FFMPEG_PATH=/path/to/ffmpeg FFPROBE_PATH=/path/to/ffprobe
+# Windows PowerShell
+$env:FFMPEG_PATH="D:\ffmpeg\bin\ffmpeg.exe"; $env:FFPROBE_PATH="D:\ffmpeg\bin\ffprobe.exe"
+```
+
+安装本身只有两行：
 
 ```bash
 git clone https://github.com/bolixin666/live-highlight-clipper.git
 cd live-highlight-clipper
-
-pip install -e .                 # 核心：只依赖 numpy（纯音量模式也能用）
-hlclip 直播回放.mp4               # 一键出 3 条竖屏切片到 ./highlights
+pip install -e .                        # 核心：只依赖 numpy（纯音量模式也能用）
 ```
 
-想打开「表情 + 声纹」两个信号：
+想打开「表情 + 声纹」两个信号，再装可选依赖：
 
 ```bash
 pip install "highlight-clipper[all]"    # mediapipe / torch / resemblyzer
 # Windows 装声纹依赖前先跑这一句：pip install webrtcvad-wheels
 ```
 
-完整姿势（弹幕 + 主角名 + 主角人脸框 + 声纹模板）：
+### 第 1 步：一键出片（最省事）
+
+```bash
+hlclip 直播回放.mp4                     # 一键出 3 条竖屏切片到 ./highlights
+```
+
+它依次会：抽音量包络 → 识别人脸表情 →（装了可选依赖就）比对声纹 → 10 秒窗口打分 → 挑峰 → 切 3 条 9:16 成片 → 写 `report.md` / `report.json`。
+
+只想先看打分、暂时不切视频：
+
+```bash
+hlclip 直播回放.mp4 --dry-run
+```
+
+### 第 2 步（可选）：把主角信号加满
+
+1. **注册声纹模板**：用 2~5 段主播本人说话的切片（音频 / 视频都行，共 1~5 分钟）——
+
+   ```bash
+   hlclip enroll 切片1.mp4 切片2.mp4 切片3.wav -o 主播_voiceprint.npy --name 主播名
+   ```
+
+   会打印两两余弦（同一个人应 > 0.7）和自相似；之后切片时带上 `--voice-template 主播_voiceprint.npy`。
+2. **量主角人脸框** `--hero-box x,y,w,h`（整帧像素）：播放器暂停截一帧，量出主播脸的外接矩形左上角坐标和宽高；程序会自动外扩 1.8 倍当主角区域，表情只在这个区域里识别。多人远景 / 游戏小窗强烈建议给。
+3. **准备弹幕 JSON**（可选）：`[{"t": 12.3, "text": "昵称：哈哈哈"}]`，`t` 是相对视频开头的秒数。
+4. **一起跑**：
 
 ```bash
 hlclip 回放.mp4 --top 3 --out highlights \
   --danmaku danmaku.json \
   --hero-name 主播名 \
   --hero-box x,y,w,h \
-  --voice-template voiceprint.npy
+  --voice-template 主播_voiceprint.npy
 ```
 
-- 只想先看打分、不切视频：`hlclip 回放.mp4 --dry-run`
+### 第 3 步：按需调参
+
+| 想要的效果 | 加哪个参数 |
+| --- | --- |
+| 成片更长 / 更短 | `--length 45`（参考高赞切片中位约 47 秒，默认 34 秒） |
+| 宁缺毋滥 | `--keep 0.75`（默认 0.6，只留分数 ≥ 头名 60% 的） |
+| 多出几条 | `--top 5`，并相应调小 `--min-gap` |
+| 两条别挨太近 | `--min-gap 90` |
+| 机器慢，先省掉两个重信号 | `--no-voice` 或 `--no-face` |
+| 只打分不切 | `--dry-run` |
+
 - 等价写法：`python -m highlight_clipper ...`
-- 找不到 ffmpeg：用环境变量 `FFMPEG_PATH` / `FFPROBE_PATH` 指定（PATH 里的精简版 ffmpeg 会被自动识别并报错提示）
+- 完整参数表见[参数](#参数)，每个信号的算法见[打分公式](#打分公式v01)。
 
 ### 一键背后做了什么
 
@@ -108,7 +164,7 @@ highlights/
 
 ## 实测记录
 
-用上面那条 888 秒（14.8 分钟）的抖音直播回放跑默认流程（回放没有实时弹幕，只开声纹 + 表情 + 音量）：
+用一条 888 秒（14.8 分钟）、1920×1080、单人近景的直播回放跑默认流程（素材没有实时弹幕，只开声纹 + 表情 + 音量）：
 
 - 表情信号：人脸命中 98%；主角声纹 p50 0.69 / p90 0.77 / max 0.82
 - 选出 3 段，头名在 **531s（分 6.5）**：表情爆发（笑 + 张嘴）与音量峰同时顶格
@@ -155,12 +211,21 @@ highlights/
 - **挑峰**：按分排序，≥ 头名 60%，相邻至少隔 `min-gap` 秒。
 - **钩子前置**：成片起点 = 峰值 − 2s。
 
+## 常见问题
+
+- **为什么一条都没出？** 所有窗口都没过准入，或分数都低于头名 × `--keep`。换一段起伏更明显的素材，或补上 `--hero-box` / 声纹模板，或把 `--keep` 降到 0.5。
+- **分数为什么看起来不高？** 没弹幕时分数天然偏低（弹幕权重占近四成），看相对排名和每段 reason 就行。
+- **`hlclip enroll` 报声纹依赖错误？** Windows 先 `pip install webrtcvad-wheels`，再 `pip install "highlight-clipper[all]"`。
+- **mediapipe / torch 装不上怎么办？** 不装也能跑：`pip install -e .` 的核心模式会自动跳过表情和声纹，只按音量 + 弹幕打分。
+- **切出来画面是横的在中间？** 竖屏模板会把原画居中、上下用同画面模糊填充，16:9 素材就是这样；要全屏竖拍请用竖屏素材。
+- **原视频的字幕会保留吗？** 会，成片沿用原画面里的字幕，不重新打字幕。
+
 ## 可选：直接录抖音直播 + 弹幕
 
 ```bash
 pip install playwright && playwright install chromium
 # 需要一份抖音网页登录态 storage_state（浏览器登录后导出）
-python scripts/record_live_douyin.py --room 615189692839 --minutes 5 --out my_record --cookie path/to/storage_state.json
+python scripts/record_live_douyin.py --room <直播间房间号> --minutes 5 --out my_record --cookie path/to/storage_state.json
 hlclip my_record/full.mp4 --danmaku my_record/danmaku.json --top 3
 ```
 

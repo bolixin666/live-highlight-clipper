@@ -66,9 +66,32 @@ def _cli(*args):
 
 
 def test_cli_doctor_passes_with_core_deps():
+    try:
+        from highlight_clipper.media import ffmpeg, ffprobe
+
+        ffmpeg()
+        ffprobe()
+    except Exception:  # noqa: BLE001
+        pytest.skip("环境里没有可用的 ffmpeg/ffprobe，跳过 doctor 通过用例")
     r = _cli("doctor")
     assert r.returncode == 0, r.stdout + r.stderr
     assert "自检通过" in r.stdout
+    assert "ffmpeg(s16le)" in r.stdout
+
+
+def test_cli_doctor_fails_without_ffmpeg():
+    """没有 ffmpeg 时 doctor 必须明确报未通过（返回 1），不能假装通过。"""
+    env = dict(os.environ)
+    env.pop("FFMPEG_PATH", None)
+    env.pop("FFPROBE_PATH", None)
+    env["PATH"] = ""
+    env["Path"] = ""  # Windows 下 PATH 的大小写
+    env["PYTHONIOENCODING"] = "utf-8"
+    r = subprocess.run([sys.executable, "-m", "highlight_clipper", "doctor"],
+                       capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", env=env, timeout=120)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "自检未通过" in r.stdout
     assert "ffmpeg(s16le)" in r.stdout
 
 

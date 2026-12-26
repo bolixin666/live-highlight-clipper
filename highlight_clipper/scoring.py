@@ -9,7 +9,7 @@
     + 0.12 刷屏 + 0.08 送礼 + 0.12 点名。
 
 三条规则：
-  1. 独句率惩罚：同一句话刷满屏（水军/复制话术）不是高潮，分乘以 0.55~1.0
+  1. 独句率惩罚：同一句话刷满屏（水军/复制话术）不是高潮，分乘以 0.55~1.0；窗口里没有弹幕时不惩罚
   2. 准入放宽：弹幕少不要紧，主角表情/声纹/音量爆了也算（观众打字有 1~3 秒延迟）
   3. 及格线：只有分数 ≥ 头名 60% 的窗口才出片（宁缺毋滥）
 """
@@ -68,14 +68,21 @@ def score_windows(msgs, gifts, env, seconds: int, expr=None, expr_lbl=None,
         rep_n.append(top[1])
         rep_txt.append(top[0])
         loud.append(pk)
-        div.append(len({m["text"] for m in seg}) / max(1, len(seg)))
+        # 窗口里没有弹幕时记 1.0（不惩罚）；只有真有弹幕才看独句率
+        div.append(len({m["text"] for m in seg}) / len(seg) if seg else 1.0)
         call.append(cc)
 
-    ex_seq = [expr[i] for i in range(len(rate))] if has_expr else []
-    v_seq = [max(voice[s:s + win]) for s in range(0, max(1, seconds - win), step)] if has_voice else []
+    starts = list(range(0, max(1, seconds - win), step))
+    # expr 来自 expression_env：expr[s] 本身就是「从 s 秒起 win 秒窗口」的峰值，
+    # 所以按窗口起点 s 取（不能用枚举下标 i，否则 --step>1 时错位）；voice 仍未分窗，按 [s, s+win) 取峰值
+    ex_seq = [expr[s] if s < len(expr) else 0.0 for s in starts] if has_expr else []
+    ex_lbl = [expr_lbl[s] if expr_lbl and s < len(expr_lbl) else ""
+              for s in starts] if has_expr else []
+    v_seq = [max(seg_v) if seg_v else 0.0
+             for seg_v in (voice[s:s + win] for s in starts)] if has_voice else []
 
     rows = []
-    for i, s in enumerate(range(0, max(1, seconds - win), step)):
+    for i, s in enumerate(starts):
         zr = _z(rate[i], rate)
         zl = _z(loud[i], loud)
         ze = _z(ex_seq[i], ex_seq) if has_expr else 0.0
@@ -101,8 +108,9 @@ def score_windows(msgs, gifts, env, seconds: int, expr=None, expr_lbl=None,
         else:
             z = (0.35 * zr + 0.30 * zl + 0.20 * zemo + 0.12 * zrep + 0.08 * zgift
                  + 0.12 * zcall)
-        # 多样性惩罚：同一句话被刷满屏（水军/战队号复制话术）不是情绪高潮
-        z *= 0.55 + 0.45 * min(1.0, div[i] / 0.7)
+        # 多样性惩罚：只有窗口里真有弹幕、且同一句话被刷满屏（水军/战队号复制话术）才打折
+        if rate[i]:
+            z *= 0.55 + 0.45 * min(1.0, div[i] / 0.7)
         if s < 3:
             continue
         dm_ok = rate[i] >= max(6, _med(rate) * 1.3)
@@ -117,7 +125,7 @@ def score_windows(msgs, gifts, env, seconds: int, expr=None, expr_lbl=None,
         if has_voice and zv >= 0.8:
             bits.append(f"主角声纹{v_seq[i]:.2f}({zv:+.1f})")
         if has_expr and ze >= 0.8:
-            lb = (expr_lbl[s] if expr_lbl and s < len(expr_lbl) else "") or ""
+            lb = ex_lbl[i] if i < len(ex_lbl) else ""
             bits.append(f"表情爆发{ze:+.1f}" + (f"({lb})" if lb else ""))
         if zl >= 1.0:
             bits.append(f"音量峰{zl:+.1f}")
@@ -127,7 +135,7 @@ def score_windows(msgs, gifts, env, seconds: int, expr=None, expr_lbl=None,
             bits.append(f"刷屏「{rep_txt[i][:10]}」×{rep_n[i]}")
         if gift_n[i]:
             bits.append(f"送礼进场{gift_n[i]}")
-        if div[i] < 0.3:
+        if rate[i] and div[i] < 0.3:
             bits.append(f"话术重复(独句率{div[i]:.0%})")
         if not dm_ok:
             bits.append("弹幕滞后(先导信号)")

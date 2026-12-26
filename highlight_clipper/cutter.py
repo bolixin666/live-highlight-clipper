@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 
-from .media import ffmpeg
+from .media import ffmpeg, ffmpeg_caps
 
 _FONT_CANDIDATES = [
     os.environ.get("HLC_FONT", ""),
@@ -44,13 +44,14 @@ def cut_vertical(src: str, start: float, out: str, length: float = 34,
         "[0:v]split=2[bg][fg];"
         f"[bg]scale={width}:{height}:force_original_aspect_ratio=increase,"
         f"crop={width}:{height},boxblur=24:2[bgb];"
-        "[fg]scale=1080:-2[fgs];"
+        f"[fg]scale={width}:-2[fgs];"
         "[bgb][fgs]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v0]"
     )
     title = safe_text(title)
     font = find_font()
     last = "[v0]"
-    if title and font:
+    # 缺 drawtext 滤镜的精简版 ffmpeg 也能切片，只是不叠标题条
+    if title and font and ffmpeg_caps(ffmpeg()).get("drawtext"):
         graph += (f";[v0]drawtext=fontfile='{_esc_font(font)}':text='{title}':fontcolor=white:"
                   f"fontsize=44:box=1:boxcolor=black@0.45:boxborderw=16:"
                   f"x=(w-text_w)/2:y=100[v]")

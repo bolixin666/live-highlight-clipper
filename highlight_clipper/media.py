@@ -1,4 +1,4 @@
-"""ffmpeg / ffprobe 查找与视频探测。"""
+"""ffmpeg / ffprobe 查找、能力探测与视频探测。"""
 
 from __future__ import annotations
 
@@ -9,14 +9,27 @@ import subprocess
 from functools import lru_cache
 
 
+def _listing(exe: str, flag: str) -> str:
+    try:
+        r = subprocess.run([exe, "-hide_banner", flag], capture_output=True,
+                           text=True, timeout=15, errors="replace")
+        return r.stdout or ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _has_s16le(exe: str) -> bool:
     """判断 ffmpeg 是否完整版：精简版/残缺版连 s16le 输出都没有，后面的算法都用不了。"""
-    try:
-        r = subprocess.run([exe, "-hide_banner", "-muxers"], capture_output=True,
-                           text=True, timeout=15, errors="replace")
-        return "s16le" in (r.stdout or "")
-    except Exception:  # noqa: BLE001
-        return False
+    return "s16le" in _listing(exe, "-muxers")
+
+
+@lru_cache(maxsize=8)
+def ffmpeg_caps(exe: str) -> dict:
+    """探测 ffmpeg 能力：s16le 输出（必需）、drawtext 滤镜（叠标题条用，可选）。"""
+    return {
+        "s16le": "s16le" in _listing(exe, "-muxers"),
+        "drawtext": "drawtext" in _listing(exe, "-filters"),
+    }
 
 
 def _find(env_var: str, exe: str) -> str:
@@ -29,7 +42,7 @@ def _find(env_var: str, exe: str) -> str:
     if w:
         if exe == "ffmpeg" and not _has_s16le(w):
             raise RuntimeError(
-                "PATH 里的 ffmpeg 是精简版（没有 s16le 输出 / drawtext 滤镜），"
+                "PATH 里的 ffmpeg 是精简版（没有 s16le 输出），"
                 "请安装完整版 ffmpeg（含 libx264、freetype），或用环境变量 FFMPEG_PATH 指定完整版路径。")
         return w
     raise RuntimeError(

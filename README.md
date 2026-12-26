@@ -1,38 +1,32 @@
-# 直播高光切片 · highlight-clipper
+<div align="center">
+  <img src="docs/banner.svg" width="100%" alt="live-highlight-clipper banner">
+  <h1>live-highlight-clipper</h1>
+  <p><b>一键把一场直播回放，切成有「节目效果」的 9:16 竖屏切片。</b></p>
+  <p>不只看弹幕——锁定主角本人的表情爆发、声纹和音量峰，再叠加真弹幕，一起打分找高光。</p>
+  <p>
+    <a href="https://github.com/bolixin666/live-highlight-clipper/actions/workflows/tests.yml"><img src="https://github.com/bolixin666/live-highlight-clipper/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+    <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+"></a>
+    <a href="#contributing"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs welcome"></a>
+    <a href="https://github.com/bolixin666/live-highlight-clipper/stargazers"><img src="https://img.shields.io/github/stars/bolixin666/live-highlight-clipper?style=social" alt="GitHub stars"></a>
+  </p>
+  <p><b>简体中文</b> · <a href="README_EN.md">English</a></p>
+</div>
 
-**一键把一场直播录屏/回放切成短视频切片**：不只看弹幕——它把「主角的表情爆发 + 主角声纹 + 音量峰 + 弹幕/情绪词」放在一起打分，自动找出**有节目效果**的那 30 多秒，并切成 9:16 竖屏成片。
-
-> 人找切片靠手动拖进度条；它靠信号。弹幕多 ≠ 有节目效果，抽奖房/货架房直接劝退。
-
-```
-直播回放.mp4 ─┬─ 音量包络（ffmpeg RMS）────────┐
-              ├─ 表情爆发（MediaPipe 52 系表情）─┤
-              ├─ 主角声纹（resemblyzer）────────┼─► 10s 窗口 / 1s 步进稳健 z 分 ─► 挑峰 ─► 竖屏成片 + 报告
-              └─ 弹幕（可选 JSON）──────────────┘
-```
+> **实测**：一条 888 秒的直播回放 → 自动选出 3 段 → 每条 34 秒、1080×1920 的竖屏成片；本机整跑一遍约 82 秒（CPU）。
 
 ## 它跟「按弹幕热度切片」有什么不一样
 
-| 坑 | 这个项目怎么办 |
+| 常见坑 | 这个项目怎么办 |
 | --- | --- |
 | 弹幕最猛的直播间往往是抽奖房 / 货架房（全是「中」「多少钱」） | 只认「昵称：内容」结构的真弹幕；体检不过直接提示劝退 |
 | 整场弹幕很多，但高光是**主播本人**炸了 | 锁定主角：表情只在主角人脸框区域内识别、声纹只把像主角的声音算分、点名弹幕单独加分 |
 | 观众打字有 1~3 秒延迟，弹幕峰常常滞后 | 主角表情 / 声纹 / 音量可以**独立触发**准入，不要求弹幕先到 |
-| 同一句话被刷满屏（水军/复制话术）被当高潮 | 独句率惩罚：同句刷屏直接打 0.55 折 |
+| 同一句话被刷满屏（水军 / 复制话术）被当成高潮 | 独句率惩罚：同句刷屏直接打 0.55 折 |
 | 切出来往往是高潮中段，开头没钩子 | 从峰值前 2 秒开始切，爆点落在成片开头 2 秒内 |
-| 没弹幕数据就报废 | 没弹幕也能跑：纯靠表情 + 声纹 + 音量，自动降级不用改参数 |
+| 没有弹幕数据就报废 | 没弹幕也能跑：纯靠表情 + 声纹 + 音量，自动降级不用改参数 |
 
-## 实测
-
-用一段 888 秒（14.8 分钟）的抖音直播回放跑默认流程（回放没有实时弹幕，只开声纹 + 表情 + 音量）：
-
-- 表情信号：人脸命中 98%；主角声纹 p50 0.69 / p90 0.77 / max 0.82
-- 打分选出 3 段，头名是 **531s 窗口（分 6.5）**：表情爆发（笑 + 张嘴）与音量峰同时顶格，内容是主播在讲「商单撞上年度赛」那段（“你玩呢”→“我当时已经懵逼状态了”）
-- 每条成片 34 秒、1080×1920，自动生成 `report.md` 写明每一段的入选理由
-
-> 分数绝对值受「有没有弹幕」影响很大（没弹幕时分数天然低），看**相对排名**和 reason 就行。
-
-## 安装
+## 快速开始
 
 要求 Python ≥ 3.10，以及**完整版 ffmpeg / ffprobe**（要带 libx264、freetype drawtext、s16le 输出）。
 
@@ -40,54 +34,87 @@
 git clone https://github.com/bolixin666/live-highlight-clipper.git
 cd live-highlight-clipper
 
-pip install -e .                  # 核心：只依赖 numpy（纯音量模式也能用）
-pip install "highlight-clipper[all]"   # 可选：表情 + 声纹（mediapipe / torch / resemblyzer）
+pip install -e .                 # 核心：只依赖 numpy（纯音量模式也能用）
+hlclip 直播回放.mp4               # 一键出 3 条竖屏切片到 ./highlights
 ```
 
-Windows 上装声纹依赖前先装轮子：`pip install webrtcvad-wheels`。
-
-找不到 ffmpeg 时用环境变量指定：`FFMPEG_PATH=... FFPROBE_PATH=...`（PATH 里的精简版 ffmpeg 会被自动识别并报错提示）。
-
-## 快速开始（一键）
+想打开「表情 + 声纹」两个信号：
 
 ```bash
-# 最简：给一段视频，直接出 3 条竖屏切片到 ./highlights
-hlclip 直播回放.mp4
-
-# 常见姿势：带弹幕 + 主角名 + 主角人脸框 + 声纹模板
-hlclip 回放.mp4 --top 3 --out highlights \
-  --danmaku danmaku.json \
-  --hero-name 陈泽 \
-  --hero-box 670,1221,127,169 \
-  --voice-template chenze_voiceprint.npy
-
-# 只想看打分结果、先不切
-hlclip 回放.mp4 --dry-run
-
-# 等价写法：python -m highlight_clipper ...
+pip install "highlight-clipper[all]"    # mediapipe / torch / resemblyzer
+# Windows 装声纹依赖前先跑这一句：pip install webrtcvad-wheels
 ```
 
-输出（`--out` 目录）：
+完整姿势（弹幕 + 主角名 + 主角人脸框 + 声纹模板）：
+
+```bash
+hlclip 回放.mp4 --top 3 --out highlights \
+  --danmaku danmaku.json \
+  --hero-name 主播名 \
+  --hero-box x,y,w,h \
+  --voice-template voiceprint.npy
+```
+
+- 只想先看打分、不切视频：`hlclip 回放.mp4 --dry-run`
+- 等价写法：`python -m highlight_clipper ...`
+- 找不到 ffmpeg：用环境变量 `FFMPEG_PATH` / `FFPROBE_PATH` 指定（PATH 里的精简版 ffmpeg 会被自动识别并报错提示）
+
+### 一键背后做了什么
+
+```
+直播回放.mp4 ─┬─ 音量包络（ffmpeg RMS）──────────┐
+              ├─ 表情爆发（MediaPipe 52 组系数）──┤
+              ├─ 主角声纹（resemblyzer）──────────┼─► 10s 窗口 / 1s 步进稳健 z 分 ─► 挑峰 ─► 9:16 成片 + 报告
+              └─ 弹幕（可选 JSON）────────────────┘
+```
+
+1. **音量**：8k 单声道 RMS 包络，看窗口峰值。
+2. **表情**：MediaPipe FaceLandmarker 取 smile / jaw / wide / brow / squint 五组系数，相对主播个人基线（p50→p90）算爆发；给 `--hero-box` 后只在主角区域识别。
+3. **声纹**：1.5 秒窗 / 0.5 秒步与模板做余弦相似度，只把像主角的声音算分。
+4. **弹幕**：清洗掉进场、礼物和「昵称：内容」之外的噪声，统计突增、情绪词、刷屏、点名。
+5. **打分**：各信号对全程做稳健 z 分（中位数 / MAD，裁剪到 ±3），加权后加共振项、乘独句率惩罚。
+6. **出片**：按分排序挑峰，相邻至少隔 45 秒，及格线是头名 60%；成片从峰值前 2 秒开始，自动套模糊背景 + 原画居中的 9:16 竖屏模板。
+
+## 主角声纹：注册一次，反复用
+
+用 2~5 段**主播本人说话**的切片（音频 / 视频都行，总共 1~5 分钟）注册一个 `.npy` 模板：
+
+```bash
+hlclip enroll 切片1.mp4 切片2.mp4 切片3.wav -o 主播_voiceprint.npy --name 主播名
+```
+
+会打印两两余弦（同一个人应 > 0.7）和自相似；之后切片时带上 `--voice-template 主播_voiceprint.npy`。
+
+> 声纹在混音场里是**弱信号**（队友 / 连麦 / 游戏音会拉低区分度），只当加分项，不要单独依赖。
+
+## 输出长什么样
 
 ```
 highlights/
 ├── clip01_529s.mp4     # 9:16 竖屏成片（模糊背景 + 原画居中 + 标题条）
-├── clip02_....mp4
-├── report.md           # 候选/入选/理由/参数
+├── clip02_480s.mp4
+├── clip03_151s.mp4
+├── report.md           # 候选 / 入选 / 每段入选理由 / 参数
 └── report.json         # 机器可读（前 50 候选 + 入选）
 ```
 
-## 主角声纹：注册一次，反复用
+`report.md` 里每一段都写清楚为什么选它（下面是实测回放的真实输出节选，完整版见 [`examples/report_sample.md`](examples/report_sample.md)）：
 
-用 2~5 段**主播本人说话**的切片（音频/视频都行，总共 1~5 分钟）注册一个 `.npy` 模板：
-
-```bash
-hlclip enroll 切片1.mp4 切片2.mp4 切片3.wav -o 陈泽_voiceprint.npy --name 陈泽
+```text
+- clip03：529s 起（峰值 531s），分 6.5，弹幕0条/10s · 表情爆发+3.0(笑1.5 张嘴1.4) · 音量峰+3.0 · 弹幕滞后(先导信号)
+- clip01：151s 起（峰值 153s），分 6.2，弹幕0条/10s · 表情爆发+3.0(笑1.5 眯眼1.5) · 音量峰+3.0 · 弹幕滞后(先导信号)
+- clip02：480s 起（峰值 482s），分 5.9，弹幕0条/10s · 表情爆发+3.0(张嘴1.5 挑眉1.5) · 音量峰+2.5 · 弹幕滞后(先导信号)
 ```
 
-会打印两两余弦（同一个人应 > 0.7）和自相似；之后切片时带上 `--voice-template 陈泽_voiceprint.npy`。
+## 实测记录
 
-> 声纹在混音场里是**弱信号**（队友/连麦/游戏音会拉低区分度），只当加分项，不要单独依赖。
+用上面那条 888 秒（14.8 分钟）的抖音直播回放跑默认流程（回放没有实时弹幕，只开声纹 + 表情 + 音量）：
+
+- 表情信号：人脸命中 98%；主角声纹 p50 0.69 / p90 0.77 / max 0.82
+- 选出 3 段，头名在 **531s（分 6.5）**：表情爆发（笑 + 张嘴）与音量峰同时顶格
+- 每条成片 34 秒、1080×1920；整跑 82 秒（CPU）
+
+> 分数绝对值受「有没有弹幕」影响很大（没弹幕时分数天然低），看**相对排名**和每段的 reason 就行。
 
 ## 参数
 
@@ -99,7 +126,7 @@ hlclip enroll 切片1.mp4 切片2.mp4 切片3.wav -o 陈泽_voiceprint.npy --nam
 | `-o, --out` | `highlights` | 输出目录 |
 | `--danmaku` | 无 | 弹幕 JSON：`[{"t": 12.3, "text": "昵称：哈哈哈"}]`（`t` 为相对视频开头的秒） |
 | `--hero-name` | 无 | 主角名字：弹幕里点名他的条数加分 |
-| `--hero-box` | 无 | 主角人脸框 `x,y,w,h`（整帧像素），自动外扩 1.8 倍当主角区域；多人远景/游戏小窗必填 |
+| `--hero-box` | 无 | 主角人脸框 `x,y,w,h`（整帧像素），自动外扩 1.8 倍当主角区域；多人远景 / 游戏小窗必填 |
 | `--voice-template` | 无 | 主角声纹模板 `.npy` |
 | `--no-face` / `--no-voice` | 关 | 关掉对应信号 |
 | `--window` / `--step` | 10 / 1 | 打分窗口秒 / 步进秒 |
@@ -114,17 +141,17 @@ hlclip enroll 切片1.mp4 切片2.mp4 切片3.wav -o 陈泽_voiceprint.npy --nam
 | --- | --- | --- |
 | 真弹幕突增 | 0.24 | 窗口内「昵称：内容」真弹幕条数 |
 | 音量峰 | 0.20 | 8k 单声道 RMS 包络窗口峰值 |
-| 表情爆发 | 0.16 | smile/jaw/wide/brow/squint 相对主播个人 p50→p90 上偏 + 1s 内上升幅度 |
+| 表情爆发 | 0.16 | smile / jaw / wide / brow / squint 相对主播个人 p50→p90 上偏 + 1s 内上升幅度 |
 | 主角声纹 | 0.16 | 1.5s 窗 / 0.5s 步与模板的余弦相似度，每秒取最高 |
-| 情绪词 | 0.10 | 哈哈/笑死/666/牛/卧槽/破防/离谱/… |
+| 情绪词 | 0.10 | 哈哈 / 笑死 / 666 / 牛 / 卧槽 / 破防 / 离谱 / … |
 | 短句刷屏 | 0.06 | ≤8 字或带情绪的重复句最多重复数 |
 | 送礼进场 | 0.03 | XX来了 / 送出 / 灯牌 次数 |
 | 点名主角 | 0.05 | 弹幕含主角名字的条数 |
 | 共振 | 0.14 | 主角先导信号（表情 0.40 / 声纹 0.35 / 音量 0.25）加权平均 × 弹幕响应 |
 
 - 没有表情也没有声纹时退回旧权重：`0.35 弹幕 + 0.30 音量 + 0.20 情绪词 + 0.12 刷屏 + 0.08 送礼 + 0.12 点名`。
-- **独句率惩罚**：窗口内去重后独句率 < 30% → 分 × 0.55（刷屏/水军不算高潮）。
-- **准入**：弹幕达标 或 表情爆发（z≥1.2）或 声纹命中（z≥1.2）或 音量爆发（z≥1.2）。
+- **独句率惩罚**：窗口内去重后独句率 < 30% → 分 × 0.55（刷屏 / 水军不算高潮）。
+- **准入**：弹幕达标，或表情爆发（z≥1.2），或声纹命中（z≥1.2），或音量爆发（z≥1.2）。
 - **挑峰**：按分排序，≥ 头名 60%，相邻至少隔 `min-gap` 秒。
 - **钩子前置**：成片起点 = 峰值 − 2s。
 
@@ -141,18 +168,24 @@ hlclip my_record/full.mp4 --danmaku my_record/danmaku.json --top 3
 
 ## 已知限制
 
-- 不自动生成/重打字幕：成片沿用原画面里的字幕（如果原视频有）
-- 16:9 横屏素材会上下模糊填充（竖屏成片里原画占中间一条）
-- 单人近景效果最好（人脸命中率高）；多人远景请给 `--hero-box`，主角脸占画面 <2% 时建议换特写素材
-- 声纹在多人混音里区分度有限，是加分项不是判据
-- 没有 ASR 语义理解：靠声音 + 表情 + 弹幕信号，听不懂梗
+- 不自动生成 / 重打字幕：成片沿用原画面里的字幕（如果原视频有）。
+- 16:9 横屏素材会上下模糊填充（竖屏成片里原画占中间一条）。
+- 单人近景效果最好（人脸命中率高）；多人远景请给 `--hero-box`，主角脸占画面 <2% 时建议换特写素材。
+- 声纹在多人混音里区分度有限，是加分项不是判据。
+- 没有 ASR 语义理解：靠声音 + 表情 + 弹幕信号，听不懂梗。
 
 ## Roadmap
 
 - [ ] 自动定位主角人脸框（参考照片 → 相似度定位）
-- [ ] 接入 ASR（whisper）做金句/笑点语义打分
-- [ ] 成片自动烧大字幕（逐字/逐句）
+- [ ] 接入 ASR（whisper）做金句 / 笑点语义打分
+- [ ] 成片自动烧大字幕（逐字 / 逐句）
 - [ ] 直播间实时模式：边录边切片
+
+## Contributing
+
+欢迎 Issue 和 PR：新信号、新平台的弹幕适配、竖屏模板、文档修正都收。提 PR 前跑一遍 `pytest -q` 就行。
+
+如果这个项目帮你省下了拖进度条找高光的时间，点一个 **Star** 就是最大的支持。
 
 ## License
 

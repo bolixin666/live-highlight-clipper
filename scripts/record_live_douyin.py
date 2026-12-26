@@ -4,7 +4,7 @@
 
 用法：
     pip install playwright && playwright install chromium
-    python scripts/record_live_douyin.py --room 615189692839 --minutes 5 --out my_record
+    python scripts/record_live_douyin.py --room 123456789 --minutes 5 --out my_record
 
 输出：
     my_record/full.mp4
@@ -88,7 +88,7 @@ async def collect(room_id: str, seconds: int, rec_path: str, cookie: str):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="录制抖音直播间 + 弹幕（可选工具）")
-    ap.add_argument("--room", required=True, help="直播间 web_rid，如 615189692839")
+    ap.add_argument("--room", required=True, help="直播间 web_rid（直播间网址 live.douyin.com/ 后面的那串数字）")
     ap.add_argument("--minutes", type=float, default=5)
     ap.add_argument("--out", default="record")
     ap.add_argument("--cookie", default=os.path.expanduser("~/.dy/cookies/default.json"),

@@ -15,6 +15,16 @@
 
 > **Real run**: one 888-second (14.8 min) stream replay → 3 clips picked automatically → 34 s each at 1080×1920. End-to-end runtime on CPU: about 82 s.
 
+## Highlights
+
+- **Not "slice wherever chat is loud"**: real chat spikes (0.24), loudness peaks (0.20), expression bursts (0.16), hero voiceprint (0.16), emotion words, short-message spam, gifts and name-drops — plus a resonance term (0.14) that rewards "hero pops first, chat reacts after". Every 10 s window is weighted; windows flooded by one copied sentence are multiplied by 0.55.
+- **Hero-locked**: `--hero-box` restricts expression reading to the streamer's face region, `--voice-template` only credits speech that sounds like the streamer, and `--hero-name` counts chat that names them — teammates, co-hosts and passers-by get pushed down.
+- **Runs with whatever you have**: chat present → used; no chat → falls back to expression + voiceprint + loudness; mediapipe / resemblyzer not installed → those signals are skipped automatically; with only the core dependency (numpy) it still cuts by loudness. No data wrangling first.
+- **Explainable, not a black box**: every clip gets its score and reason in `report.md` (which signal maxed out, which held it back), plus machine-readable `report.json`.
+- **Clips ready to post**: 1080×1920 vertical, blurred background + centered original + title bar; starts 2 s before the peak so the punchline lands up front; 34 s each (adjustable), picks at least 45 s apart.
+- **Enroll once, reuse forever**: `hlclip enroll` builds a voiceprint `.npy` from 2–5 clips of the streamer; bring it to every future stream.
+- **Light, local, hackable**: pure Python, core needs only numpy + ffmpeg, no network calls, no uploads. Weights and parameters live in `highlight_clipper/scoring.py` — a few lines gets you your own room's style.
+
 ## Why not "slice by chat heat"?
 
 | Common pitfall | What this project does |
@@ -26,38 +36,84 @@
 | Clips often start mid-climax with no hook | Clip starts 2 s before the peak, so the punchline lands within the first 2 s |
 | No chat export? Most tools give up | Works without chat: falls back to expression + voiceprint + loudness automatically, no flags to change |
 
-## Quick start
+## How to use: from zero to clips
 
-Requires Python ≥ 3.10 and a **full build of ffmpeg / ffprobe** (with libx264, freetype drawtext and s16le output).
+### Step 0 — install
+
+- Python ≥ 3.10
+- A **full build of ffmpeg / ffprobe** (libx264, freetype drawtext and s16le output; stripped-down builds on PATH are detected and reported)
+- ffmpeg not on PATH? Point to it with environment variables:
+
+```bash
+# Linux / macOS
+export FFMPEG_PATH=/path/to/ffmpeg FFPROBE_PATH=/path/to/ffprobe
+# Windows PowerShell
+$env:FFMPEG_PATH="D:\ffmpeg\bin\ffmpeg.exe"; $env:FFPROBE_PATH="D:\ffmpeg\bin\ffprobe.exe"
+```
+
+Then clone and install — two lines:
 
 ```bash
 git clone https://github.com/bolixin666/live-highlight-clipper.git
 cd live-highlight-clipper
-
-pip install -e .                 # core: numpy only (loudness-only mode works out of the box)
-hlclip stream_replay.mp4         # one command → 3 vertical clips in ./highlights
+pip install -e .                        # core: numpy only (loudness-only mode works out of the box)
 ```
 
-To enable the expression + voiceprint signals:
+To enable the expression + voiceprint signals, add the optional extras:
 
 ```bash
 pip install "highlight-clipper[all]"    # mediapipe / torch / resemblyzer
 # On Windows, install this wheel first: pip install webrtcvad-wheels
 ```
 
-Full setup (chat + streamer name + streamer face box + voiceprint template):
+### Step 1 — one command to clips
+
+```bash
+hlclip stream_replay.mp4                # one command → 3 vertical clips in ./highlights
+```
+
+It runs: loudness envelope → face expression signal → (if extras are installed) voiceprint → 10 s window scoring → peak picking → 3 vertical 9:16 clips → `report.md` / `report.json`.
+
+Only want the scores first, no cutting yet:
+
+```bash
+hlclip stream_replay.mp4 --dry-run
+```
+
+### Step 2 (optional) — turn on the hero signals
+
+1. **Enroll a voiceprint**: 2–5 clips of the streamer speaking (audio or video, 1–5 minutes total):
+
+   ```bash
+   hlclip enroll clip1.mp4 clip2.mp4 clip3.wav -o streamer_voiceprint.npy --name STREAMER
+   ```
+
+   It prints pairwise cosine scores (same person should be > 0.7) and self-similarity. Then pass `--voice-template streamer_voiceprint.npy`.
+2. **Measure the hero face box** `--hero-box x,y,w,h` (full-frame pixels): pause the player on one frame and measure the bounding box of the streamer's face. It is expanded 1.8× into the hero region and expressions are read only inside it — strongly recommended for wide multi-person or small-cam layouts.
+3. **Prepare a chat JSON** (optional): `[{"t": 12.3, "text": "nickname: hahaha"}]`, where `t` is seconds from the start of the video.
+4. **Run everything together**:
 
 ```bash
 hlclip replay.mp4 --top 3 --out highlights \
   --danmaku danmaku.json \
   --hero-name STREAMER_NAME \
   --hero-box x,y,w,h \
-  --voice-template voiceprint.npy
+  --voice-template streamer_voiceprint.npy
 ```
 
-- Score only, no cutting: `hlclip replay.mp4 --dry-run`
+### Step 3 — tune it
+
+| Goal | Flag |
+| --- | --- |
+| Longer / shorter clips | `--length 45` (median of high-performing clips is ~47 s; default 34 s) |
+| Stricter picks (better none than filler) | `--keep 0.75` (default 0.6: keep clips scoring ≥ 60% of the top) |
+| More clips | `--top 5`, and lower `--min-gap` accordingly |
+| Keep picks further apart | `--min-gap 90` |
+| Slow machine — skip the two heavy signals | `--no-voice` or `--no-face` |
+| Scores only, no cutting | `--dry-run` |
+
 - Equivalent invocation: `python -m highlight_clipper ...`
-- ffmpeg not on PATH: point to it with `FFMPEG_PATH` / `FFPROBE_PATH` (stripped-down ffmpeg builds on PATH are detected and reported)
+- Full flag table: [Parameters](#parameters); signal math: [Scoring](#scoring-v01).
 
 ### What happens under the hood
 
@@ -108,7 +164,7 @@ Every pick in `report.md` comes with its reason (real output excerpt from the te
 
 ## Real test record
 
-Default pipeline on the 888-second Douyin replay above (replay has no live chat, so voiceprint + expression + loudness only):
+Default pipeline on an 888-second (14.8 min), 1920×1080, single-person close-up stream replay (no live chat available, so voiceprint + expression + loudness only):
 
 - Expression signal: face hit rate 98%; hero voiceprint p50 0.69 / p90 0.77 / max 0.82
 - 3 clips picked; the top one is the **531 s window (score 6.5)** — expression burst (smile + jaw) and loudness peak both maxed out
@@ -155,12 +211,21 @@ Default pipeline on the 888-second Douyin replay above (replay has no live chat,
 - **Peak picking**: sort by score, keep ≥60% of the top score, at least `min-gap` seconds apart.
 - **Hook first**: clip start = peak − 2 s.
 
+## FAQ
+
+- **Why did I get zero clips?** No window passed admission, or every score fell below top × `--keep`. Try footage with clearer ups and downs, add `--hero-box` / a voiceprint template, or lower `--keep` to 0.5.
+- **Why do scores look low?** Without chat they are naturally lower (chat is nearly 40% of the weight). Read the relative ranking and each pick's reason instead of the absolute number.
+- **`hlclip enroll` fails on a voiceprint dependency?** On Windows run `pip install webrtcvad-wheels` first, then `pip install "highlight-clipper[all]"`.
+- **mediapipe / torch won't install?** You don't need them: the core install (`pip install -e .`) skips expression and voiceprint automatically and still scores by loudness + chat.
+- **Why is the picture a horizontal band in the middle?** That's the vertical template: original centered, blurred fill above and below. For full-screen vertical output, use portrait footage.
+- **Are the original subtitles kept?** Yes — clips keep the subtitles already burned into the source video; nothing is re-rendered.
+
 ## Optional: record a Douyin live stream + chat directly
 
 ```bash
 pip install playwright && playwright install chromium
 # Needs a Douyin web login storage_state (exported after logging in with a browser)
-python scripts/record_live_douyin.py --room 615189692839 --minutes 5 --out my_record --cookie path/to/storage_state.json
+python scripts/record_live_douyin.py --room <ROOM_ID> --minutes 5 --out my_record --cookie path/to/storage_state.json
 hlclip my_record/full.mp4 --danmaku my_record/danmaku.json --top 3
 ```
 

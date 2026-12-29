@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="hlclip 一键出片流程演示：888 秒回放自动选出 3 段高光并切成 9:16 竖屏成片">
+  <title>hlclip 流程演示（数据来自 888s 实测）</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080c16"/>
+      <stop offset="1" stop-color="#0b1224"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.88" cy="0.08" r="0.55">
+      <stop offset="0" stop-color="#0e7490" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#0e7490" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.55" cy="1.0" r="0.6">
+      <stop offset="0" stop-color="#4c1d95" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#4c1d95" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="ph1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="ph2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0891b2"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="ph3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#ef4444"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: 'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif; }
+    .mono { font-family: 'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace; }
+    .scene { animation: sceneCycle 11s linear infinite both; }
+    @keyframes sceneCycle { 0% {opacity:0} 1.8% {opacity:1} 93.5% {opacity:1} 97.5% {opacity:0} 100% {opacity:0} }
+
+    .rise { opacity: 0; animation: rise 11s var(--d, 0s) cubic-bezier(.2,.7,.2,1) infinite both; }
+    @keyframes rise { 0% {opacity:0; transform: translateY(8px);} 2.4% {opacity:1; transform: translateY(0);} 100% {opacity:1; transform: translateY(0);} }
+
+    .type-clip { animation: typing 11s linear infinite both; }
+    @keyframes typing { 0% {width:0} 3.2% {width:0} 12.6% {width:246px} 100% {width:246px} }
+    .caret { animation: blink 1.1s steps(1,end) infinite both; }
+    @keyframes blink { 0%, 49% {opacity:1} 50%, 100% {opacity:0} }
+
+    .barwrap { transform-box: fill-box; transform-origin: center; }
+    .p1 { animation: pulseA 11s linear infinite both; }
+    .p2 { animation: pulseB 11s linear infinite both; }
+    .p3 { animation: pulseC 11s linear infinite both; }
+    @keyframes pulseA { 0%, 26% {opacity:0.18} 30% {opacity:1} 35% {opacity:0.7} 40% {opacity:1} 100% {opacity:1} }
+    @keyframes pulseB { 0%, 32% {opacity:0.18} 36.5% {opacity:1} 41% {opacity:0.7} 46% {opacity:1} 100% {opacity:1} }
+    @keyframes pulseC { 0%, 38% {opacity:0.18} 42.5% {opacity:1} 47% {opacity:0.7} 52% {opacity:1} 100% {opacity:1} }
+
+    .phone { opacity: 0; transform-box: fill-box; transform-origin: center; }
+    .ph-a { animation: phoneIn 11s 5.75s cubic-bezier(.2,.8,.2,1) infinite both; }
+    .ph-b { animation: phoneIn 11s 6.0s cubic-bezier(.2,.8,.2,1) infinite both; }
+    .ph-c { animation: phoneIn 11s 6.25s cubic-bezier(.2,.8,.2,1) infinite both; }
+    @keyframes phoneIn { 0% {opacity:0; transform: translateY(30px) scale(0.94);} 3.2% {opacity:1; transform: translateY(0) scale(1);} 100% {opacity:1; transform: translateY(0) scale(1);} }
+
+    .score-pop { transform-box: fill-box; transform-origin: center; }
+    .pop-a { animation: pop 11s 4.45s cubic-bezier(.2,.9,.3,1.4) infinite both; }
+    .pop-b { animation: pop 11s 4.7s cubic-bezier(.2,.9,.3,1.4) infinite both; }
+    .pop-c { animation: pop 11s 4.95s cubic-bezier(.2,.9,.3,1.4) infinite both; }
+    @keyframes pop { 0% {opacity:0; transform: translateY(10px) scale(0.9);} 3% {opacity:1; transform: translateY(0) scale(1);} 100% {opacity:1; transform: translateY(0) scale(1);} }
+  </style>
+
+  <g class="scene">
+    <!-- 背景 -->
+    <rect width="960" height="540" rx="22" fill="url(#bg)"/>
+    <rect width="960" height="540" rx="22" fill="url(#glowA)"/>
+    <rect width="960" height="540" rx="22" fill="url(#glowB)"/>
+    <rect x="0.5" y="0.5" width="959" height="539" rx="22" fill="none" stroke="#1e293b"/>
+
+    <!-- 顶栏 -->
+    <rect x="40" y="30" width="28" height="28" rx="8" fill="url(#logo)"/>
+    <path d="M50 37.5 L60.5 44 L50 50.5 Z" fill="#fff"/>
+    <text x="78" y="50" font-size="20" font-weight="800" fill="#f8fafc">hlclip</text>
+    <text x="136" y="50" font-size="14" fill="#94a3b8">live-highlight-clipper</text>
+    <text x="920" y="49" text-anchor="end" font-size="12.5" fill="#64748b">流程演示 · 数据来自 888s 实测</text>
+
+    <!-- 终端卡片 -->
+    <rect x="40" y="78" width="472" height="332" rx="14" fill="#0f172a" stroke="#1e293b"/>
+    <circle cx="62" cy="100" r="5" fill="#f87171"/>
+    <circle cx="79" cy="100" r="5" fill="#fbbf24"/>
+    <circle cx="96" cy="100" r="5" fill="#34d399"/>
+    <text x="114" y="105" font-size="12.5" fill="#64748b" class="mono">bash — hlclip</text>
+    <line x1="40" y1="119" x2="512" y2="119" stroke="#1e293b"/>
+
+    <!-- 第 1 行：打字 -->
+    <defs>
+      <clipPath id="typeClip"><rect class="type-clip" x="60" y="134" width="0" height="26"/></clipPath>
+    </defs>
+    <g clip-path="url(#typeClip)">
+      <text x="62" y="154" font-size="15.5" fill="#34d399" class="mono">$</text>
+      <text x="78" y="154" font-size="15.5" fill="#f1f5f9" class="mono">hlclip stream_replay.mp4</text>
+    </g>
+    <rect class="caret" x="327" y="140" width="8" height="17" rx="1.5" fill="#34d399" opacity="0.9"/>
+
+    <g class="rise" style="--d:1.15s">
+      <text x="62" y="188" font-size="14" fill="#94a3b8">输入：888s · 1920×1080 直播回放</text>
+    </g>
+
+    <g class="rise" style="--d:1.7s">
+      <text x="62" y="222" font-size="14.5" fill="#34d399" class="mono">✓</text>
+      <text x="86" y="222" font-size="14.5" fill="#e2e8f0">音量包络</text>
+      <rect x="180" y="211" width="46" height="6" rx="3" fill="#1e293b"/>
+      <rect x="180" y="211" width="38" height="6" rx="3" fill="#34d399"/>
+      <text x="238" y="222" font-size="12.5" fill="#64748b" class="mono">RMS 8k</text>
+    </g>
+    <g class="rise" style="--d:2.1s">
+      <text x="62" y="256" font-size="14.5" fill="#34d399" class="mono">✓</text>
+      <text x="86" y="256" font-size="14.5" fill="#e2e8f0">表情爆发</text>
+      <text x="180" y="256" font-size="12.5" fill="#94a3b8">人脸命中 98%</text>
+    </g>
+    <g class="rise" style="--d:2.5s">
+      <text x="62" y="290" font-size="14.5" fill="#34d399" class="mono">✓</text>
+      <text x="86" y="290" font-size="14.5" fill="#e2e8f0">主角声纹</text>
+      <text x="180" y="290" font-size="12.5" fill="#94a3b8">p50 0.69 · p90 0.77</text>
+    </g>
+
+    <g class="rise" style="--d:3.95s">
+      <line x1="56" y1="308" x2="496" y2="308" stroke="#1e293b" stroke-dasharray="3 4"/>
+      <text x="62" y="332" font-size="15" fill="#94a3b8">入选 <tspan fill="#f8fafc" font-weight="800" font-size="17">3</tspan> 段（10s 窗口 · 1s 步进）</text>
+    </g>
+
+    <g class="score-pop pop-a">
+      <rect x="62" y="346" width="136" height="30" rx="8" fill="#2e1065" stroke="#8b5cf6" stroke-opacity="0.55"/>
+      <text x="130" y="366" text-anchor="middle" font-size="13" fill="#ddd6fe" class="mono">531s → 11.7</text>
+    </g>
+    <g class="score-pop pop-b">
+      <rect x="208" y="346" width="136" height="30" rx="8" fill="#083344" stroke="#22d3ee" stroke-opacity="0.55"/>
+      <text x="276" y="366" text-anchor="middle" font-size="13" fill="#a5f3fc" class="mono">153s → 11.3</text>
+    </g>
+    <g class="score-pop pop-c">
+      <rect x="354" y="346" width="136" height="30" rx="8" fill="#451a03" stroke="#fbbf24" stroke-opacity="0.55"/>
+      <text x="422" y="366" text-anchor="middle" font-size="13" fill="#fde68a" class="mono">482s → 10.7</text>
+    </g>
+
+    <g class="rise" style="--d:5.3s">
+      <text x="62" y="398" font-size="12" fill="#64748b" class="mono">report.md / report.json 已写入</text>
+    </g>
+
+    <!-- 波形条 -->
+    <rect x="40" y="422" width="472" height="84" rx="12" fill="#0f172a" stroke="#1e293b"/>
+    <text x="56" y="443" font-size="12" fill="#94a3b8">16:9 回放 · 888s · 自动找峰</text>
+    <g class="rise barwrap" style="--d:0.45s">
+      <path d="M58.0 462.5v23.0 M64.0 468.0v12.0 M70.0 464.9v18.1 M76.0 463.7v20.5 M82.0 463.3v21.3 M88.0 467.1v13.9 M94.0 466.2v15.6 M100.0 469.7v8.7 M106.0 469.3v9.4 M112.0 466.0v16.0 M142.0 460.5v26.9 M148.0 466.0v16.1 M154.0 465.1v17.8 M160.0 466.6v14.9 M166.0 465.8v16.5 M172.0 469.5v9.1 M178.0 468.2v11.7 M184.0 467.5v13.0 M190.0 463.3v21.3 M196.0 467.3v13.4 M202.0 462.0v24.0 M208.0 465.1v17.8 M214.0 464.8v18.4 M220.0 468.4v11.2 M226.0 459.9v28.2 M232.0 468.1v11.9 M238.0 463.0v21.9 M244.0 468.8v10.5 M250.0 468.1v11.9 M256.0 469.0v10.1 M262.0 465.1v17.9 M268.0 467.7v12.5 M274.0 468.4v11.1 M328.0 459.9v28.2 M334.0 465.3v17.4 M340.0 463.6v20.8 M346.0 468.7v10.6 M352.0 462.2v23.6 M358.0 465.1v17.8 M364.0 469.0v9.9 M370.0 468.0v12.1 M376.0 470.1v7.7 M382.0 467.8v12.3 M388.0 466.6v14.8 M394.0 467.0v14.0 M400.0 466.7v14.6 M406.0 470.4v7.1 M412.0 467.2v13.6 M418.0 469.1v9.9 M424.0 468.9v10.2 M430.0 467.0v13.9 M436.0 469.1v9.7 M442.0 467.7v12.5 M448.0 467.2v13.5 M454.0 469.0v10.0 M460.0 465.4v17.2 M466.0 464.2v19.6 M472.0 464.4v19.2 M478.0 465.7v16.6 M484.0 468.8v10.4" stroke="#334155" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+      <g class="pulse p1"><path d="M118.0 462.4v23.2 M124.0 457.8v32.4 M130.0 451.0v46.0 M136.0 458.1v31.9" stroke="#a78bfa" stroke-width="3.2" stroke-linecap="round" fill="none"/><line x1="132.4" y1="452" x2="132.4" y2="496" stroke="#a78bfa" stroke-width="1.5" opacity="0.9"/><circle cx="132.4" cy="452" r="3" fill="#a78bfa"/></g>
+      <g class="pulse p2"><path d="M280.0 464.0v20.0 M286.0 455.7v36.7 M292.0 459.9v28.3 M298.0 461.9v24.1" stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round" fill="none"/><line x1="292.5" y1="452" x2="292.5" y2="496" stroke="#22d3ee" stroke-width="1.5" opacity="0.9"/><circle cx="292.5" cy="452" r="3" fill="#22d3ee"/></g>
+      <g class="pulse p3"><path d="M304.0 454.2v39.6 M310.0 458.1v31.8 M316.0 456.8v34.3 M322.0 459.0v29.9" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round" fill="none"/><line x1="316.3" y1="452" x2="316.3" y2="496" stroke="#fbbf24" stroke-width="1.5" opacity="0.9"/><circle cx="316.3" cy="452" r="3" fill="#fbbf24"/></g>
+    </g>
+
+    <!-- 右侧：成片 -->
+    <g class="rise" style="--d:5.35s">
+      <text x="731" y="102" text-anchor="middle" font-size="18" font-weight="800" fill="#f8fafc">3 条竖屏成片 <tspan fill="#94a3b8" font-weight="600" font-size="13">1080×1920</tspan></text>
+    </g>
+
+  <g class="phone ph-a">
+    <defs><clipPath id="phc1"><rect x="540" y="118" width="124" height="220" rx="16"/></clipPath></defs>
+    <rect x="542" y="126" width="124" height="220" rx="16" fill="#000" opacity="0.45"/>
+    <rect x="540" y="118" width="124" height="220" rx="16" fill="url(#ph1)" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+    <g clip-path="url(#phc1)">
+      <circle cx="638" cy="160" r="40" fill="#fff" opacity="0.13"/>
+      <circle cx="562" cy="286" r="46" fill="#fff" opacity="0.10"/>
+    </g>
+    <text x="552" y="142" font-family="'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace" font-size="10" fill="rgba(255,255,255,0.8)">9:16</text>
+    <text x="652" y="142" text-anchor="end" font-family="'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace" font-size="10" fill="rgba(255,255,255,0.8)">34s</text>
+    <text x="602" y="196" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">节目效果分</text>
+    <text x="602" y="238" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="38" font-weight="800" fill="#ffffff">11.7</text>
+    <text x="602" y="260" text-anchor="middle" font-size="12" fill="rgba(255,255,255,0.92)">峰值 531s</text>
+    <rect x="548" y="300" width="108" height="28" rx="8" fill="rgba(0,0,0,0.45)"/>
+    <text x="602" y="318" text-anchor="middle" font-family="'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace" font-size="9.5" fill="#ffffff">clip03_529s.mp4</text>
+  </g>
+  <g class="phone ph-b">
+    <defs><clipPath id="phc2"><rect x="678" y="118" width="124" height="220" rx="16"/></clipPath></defs>
+    <rect x="680" y="126" width="124" height="220" rx="16" fill="#000" opacity="0.45"/>
+    <rect x="678" y="118" width="124" height="220" rx="16" fill="url(#ph2)" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+    <g clip-path="url(#phc2)">
+      <circle cx="776" cy="160" r="40" fill="#fff" opacity="0.13"/>
+      <circle cx="700" cy="286" r="46" fill="#fff" opacity="0.10"/>
+    </g>
+    <text x="690" y="142" font-family="'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace" font-size="10" fill="rgba(255,255,255,0.8)">9:16</text>
+    <text x="790" y="142" text-anchor="end" font-family="'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace" font-size="10" fill="rgba(255,255,255,0.8)">34s</text>
+    <text x="740" y="196" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">节目效果分</text>
+    <text x="740" y="238" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="38" font-weight="800" fill="#ffffff">11.3</text>
+    <text x="740" y="260" text-anchor="middle" font-size="12" fill="rgba(255,255,255,0.92)">峰值 153s</text>
+    <rect x="686" y="300" width="108" height="28" rx="8" fill="rgba(0,0,0,0.45)"/>
+    <text x="740" y="318" text-anchor="middle" font-family="'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace" font-size="9.5" fill="#ffffff">clip01_151s.mp4</text>
+  </g>
+  <g class="phone ph-c">
+    <defs><clipPath id="phc3"><rect x="816" y="118" width="124" height="220" rx="16"/></clipPath></defs>
+    <rect x="818" y="126" width="124" height="220" rx="16" fill="#000" opacity="0.45"/>
+    <rect x="816" y="118" width="124" height="220" rx="16" fill="url(#ph3)" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+    <g clip-path="url(#phc3)">
+      <circle cx="914" cy="160" r="40" fill="#fff" opacity="0.13"/>
+      <circle cx="838" cy="286" r="46" fill="#fff" opacity="0.10"/>
+    </g>
+    <text x="828" y="142" font-family="'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace" font-size="10" fill="rgba(255,255,255,0.8)">9:16</text>
+    <text x="928" y="142" text-anchor="end" font-family="'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace" font-size="10" fill="rgba(255,255,255,0.8)">34s</text>
+    <text x="878" y="196" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">节目效果分</text>
+    <text x="878" y="238" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif" font-size="38" font-weight="800" fill="#ffffff">10.7</text>
+    <text x="878" y="260" text-anchor="middle" font-size="12" fill="rgba(255,255,255,0.92)">峰值 482s</text>
+    <rect x="824" y="300" width="108" height="28" rx="8" fill="rgba(0,0,0,0.45)"/>
+    <text x="878" y="318" text-anchor="middle" font-family="'SF Mono',Consolas,'Cascadia Mono','DejaVu Sans Mono',monospace" font-size="9.5" fill="#ffffff">clip02_480s.mp4</text>
+  </g>
+    <g class="rise" style="--d:6.9s">
+      <text x="731" y="368" text-anchor="middle" font-size="13" fill="#94a3b8">每条 34 秒 · 从峰值前 2 秒开切，爆点落在开头</text>
+      <text x="731" y="392" text-anchor="middle" font-size="12.5" fill="#64748b">一条命令，出 3 条拿到就能发的高光切片</text>
+    </g>
+
+    <!-- 底栏 -->
+    <g class="rise" style="--d:7.4s">
+      <text x="480" y="526" text-anchor="middle" font-size="12" fill="#64748b">本地运行 · 不上传素材 · MIT 开源 · github.com/bolixin666/live-highlight-clipper</text>
+    </g>
+  </g>
+</svg>

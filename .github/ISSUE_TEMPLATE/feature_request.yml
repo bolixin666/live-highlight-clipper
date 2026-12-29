@@ -1,0 +1,34 @@
+name: 💡 功能建议 / Feature request
+description: 新信号、新平台弹幕适配、竖屏模板、文档修正都欢迎。
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提之前可以先看看 README 的 Roadmap 和已有 Issue，避免重复。
+        不知道怎么写没关系，把你想解决的场景说清楚就行。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决什么场景 / 痛点
+      placeholder: 例如：多人远景时要手动量 --hero-box，量不准，能不能传一张参考照自动定位？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的用法（可选）
+      description: 你希望是什么命令、参数、输出长什么样？
+      render: shell
+      placeholder: hlclip 回放.mp4 --hero-ref 参考照.jpg
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 你考虑过的其他做法（可选）
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 我愿意自己提 PR 实现这个功能
+        - label: 我可以提供真实素材的测试反馈（文字描述，不上传原视频）

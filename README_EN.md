@@ -13,10 +13,13 @@
   <p><a href="README.md">简体中文</a> · <b>English</b></p>
 </div>
 
+<p align="center"><img src="docs/demo.svg" width="880" alt="hlclip demo: an 888-second stream replay becomes 3 vertical 9:16 clips"></p>
+
 > **Real run**: one 888-second (14.8 min) stream replay → 3 clips picked automatically → 34 s each at 1080×1920. End-to-end runtime on CPU: about 75 s.
 
 ## Highlights
 
+- **Any platform, fully local**: feed it any local recording (Douyin, Twitch, YouTube, Kick captures — no platform lock-in; an optional Douyin live + chat recorder script is included). Nothing leaves your machine.
 - **Not "slice wherever chat is loud"**: real chat spikes (0.24), loudness peaks (0.20), expression bursts (0.16), hero voiceprint (0.16), emotion words, short-message spam, gifts and name-drops — plus a resonance term (0.14) that rewards "hero pops first, chat reacts after". Every 10 s window is weighted; windows flooded by one copied sentence are multiplied by 0.55 (never applied when the window has no chat).
 - **Hero-locked**: `--hero-box` restricts expression reading to the streamer's face region, `--voice-template` only credits speech that sounds like the streamer, and `--hero-name` counts chat that names them — teammates, co-hosts and passers-by get pushed down.
 - **Runs with whatever you have**: chat present → used; no chat → falls back to expression + voiceprint + loudness; mediapipe / resemblyzer not installed → those signals are skipped automatically; with only the core dependency (numpy) it still cuts by loudness. No data wrangling first.
